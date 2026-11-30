@@ -4,7 +4,7 @@ import { useI18n } from "../lib/i18n";
 import Draft from "./Draft";
 import TimeIntervals from "./TimeIntervals";
 import DatePicker from "./DatePicker";
-import { WEEKDAYS, DEFAULT_INTERVAL, normalizeHours, newSeason, weekRange, daysForRange } from "../lib/openingHours";
+import { WEEKDAYS, DEFAULT_INTERVAL, normalizeHours, newSeason, weekRange, daysForRange, defaultDays, alwaysDays, isAlwaysOpen } from "../lib/openingHours";
 
 const FIELD = "h-9 rounded-md border border-gray-300 bg-[#fff] px-3 text-sm focus:border-violet-400 focus:outline-none";
 const SECONDARY = "flex h-9 items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 text-sm font-medium text-gray-700 hover:bg-gray-50";
@@ -45,14 +45,16 @@ function Period({ s, i, patch, remove }) {
   const [eachDay, setEachDay] = useState(false);
   const isDate = s.date != null;
   const dated = !isDate && Boolean(s.from || s.to);
-  const kind = isDate ? "date" : dated ? "period" : "year";
+  const always = isAlwaysOpen(s);
+  const kind = isDate ? "date" : always ? "always" : dated ? "period" : "year";
   const range = isDate ? null : weekRange(s.days);
-  const perDay = !isDate && (eachDay || !range);
+  const perDay = !isDate && !always && (eachDay || !range);
   const setDays = (days, now) => patch(i, { days }, now);
   const setDay = (key, day, now) => setDays({ ...s.days, [key]: day }, now);
   const changeKind = (next) => {
     if (next === "date") patch(i, { date: todayLocal(), from: "", to: "", intervals: [{ open: "19:00", close: "" }] }, true);
-    else patch(i, { date: null, intervals: [], ...(next === "period" ? { from: "04-01", to: "10-31" } : { from: "", to: "" }) }, true);
+    else if (next === "always") patch(i, { date: null, intervals: [], from: "", to: "", days: alwaysDays() }, true);
+    else patch(i, { date: null, intervals: [], ...(always ? { days: defaultDays() } : {}), ...(next === "period" ? { from: "04-01", to: "10-31" } : { from: "", to: "" }) }, true);
   };
   const useMonday = () => {
     const copy = () => ({ ...s.days.mon, intervals: s.days.mon.intervals.map((iv) => ({ ...iv })) });
@@ -72,11 +74,12 @@ function Period({ s, i, patch, remove }) {
         />
         <select value={kind} onChange={(e) => changeKind(e.target.value)} aria-label={t("Applies")} className={FIELD}>
           <option value="year">{t("Whole year")}</option>
+          <option value="always">{t("Always open")}</option>
           <option value="period">{t("Only in a period")}</option>
           <option value="date">{t("Specific date")}</option>
         </select>
         {/* The switch is always the first button, so the order never changes. */}
-        {!isDate && !perDay && (
+        {!isDate && !always && !perDay && (
           <button type="button" onClick={() => setEachDay(true)} className="button-ghost"><CalendarDays size={13} /> {t("Set each day separately")}</button>
         )}
         {perDay && range && (
@@ -110,7 +113,7 @@ function Period({ s, i, patch, remove }) {
         </button>
       </div>
 
-      {!isDate && !perDay && (
+      {!isDate && !always && !perDay && (
         <div className="flex flex-wrap items-start gap-3">
           <span className="flex items-center gap-2">
             <select

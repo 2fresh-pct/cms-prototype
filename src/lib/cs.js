@@ -398,6 +398,7 @@ export const CS = {
   "Applies": "Platí",
   "Whole year": "Celý rok",
   "Only in a period": "Jen v období",
+  "Always open": "Pořád otevřeno",
   "From": "Od",
   "to": "do",
   "Remove period": "Odebrat období",

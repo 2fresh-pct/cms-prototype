@@ -56,10 +56,15 @@ export function normalizeHours(value) {
 
 // A new period: every day of the week 8-16 (to be adjusted), for the whole year or
 // for the given "MM-DD" range.
+export const defaultDays = () => Object.fromEntries(KEYS.map((k) => [k, { mode: "open", intervals: [{ ...DEFAULT_INTERVAL }] }]));
+
 export function newSeason(from = "", to = "") {
-  const days = Object.fromEntries(KEYS.map((k) => [k, { mode: "open", intervals: [{ ...DEFAULT_INTERVAL }] }]));
-  return { id: newItemId(), name: "", from, to, days, date: null, intervals: [] };
+  return { id: newItemId(), name: "", from, to, days: defaultDays(), date: null, intervals: [] };
 }
+
+// "Always open": every day of the week open 24 hours, the whole year.
+export const alwaysDays = () => Object.fromEntries(KEYS.map((k) => [k, { mode: "all-day", intervals: [] }]));
+export const isAlwaysOpen = (s) => s.date == null && !s.from && !s.to && KEYS.every((k) => s.days[k].mode === "all-day");
 
 // The days of a period as one range with one set of times ("Monday to Friday
 // 8-16"), when they are that simple: the open days follow each other, all have the
